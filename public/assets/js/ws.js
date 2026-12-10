@@ -7,6 +7,7 @@ if (typeof isPublicView !== 'undefined' && isPublicView) {
 }
 
 const ws = new WebSocket(wsUrl);
+window.isOrderWebSocketConnected = () => ws.readyState === WebSocket.OPEN;
 
 ws.onopen = () => {
     setStatus('live');
@@ -50,6 +51,7 @@ const statusSelector = '#connection-status';
 function setStatus(status) {
     const el = document.querySelector(statusSelector);
     if (el && statusLabels[status]) {
+        el.dataset.status = status;
         el.textContent = statusLabels[status];
     }
 }

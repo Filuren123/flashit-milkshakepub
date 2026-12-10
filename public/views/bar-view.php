@@ -7,6 +7,7 @@ $activePubId = isset($_SESSION['active_pub_id']) ? (int)$_SESSION['active_pub_id
 
 /* --- Configuration --- */
 $BAR_VIEW_MAX_VISIBLE_CARDS = 7;
+$Delivery_Grace_Period_MS = 10000;
 
 /* --- AJAX partial: returns three column divs --- */
 if (isset($_GET['fetch_view'])) {
@@ -17,7 +18,7 @@ if (isset($_GET['fetch_view'])) {
         WHERE o.event_id = :event_id
                     AND COALESCE(o.order_origin, 'customer') = 'customer'
           AND o.created_at > DATE_SUB(NOW(), INTERVAL 12 HOUR)
-        ORDER BY o.created_at DESC
+        ORDER BY o.created_at ASC
     ");
     $stmt->execute(['event_id' => $activePubId]);
     $orders = $stmt->fetchAll();
@@ -279,6 +280,7 @@ if (isset($_GET['fetch_view'])) {
             flex-direction: column;
             gap: 0.3rem;
             padding: 1rem 1.1rem;
+            min-width: 0;
             border-radius: 10px;
             border: 1px solid var(--border);
             animation: cardIn 0.3s ease both;
@@ -346,8 +348,14 @@ if (isset($_GET['fetch_view'])) {
             font-size: 1.55rem;
             font-weight: 800;
             letter-spacing: -0.02em;
-            line-height: 1.1;
+            line-height: 1.25;
             color: var(--text-main);
+            display: block;
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            padding-bottom: 0.05rem;
         }
 
         /* Done column — make customer name pop more */
@@ -458,5 +466,5 @@ if (isset($_GET['fetch_view'])) {
         // Initial load
         document.addEventListener('DOMContentLoaded', loadOrders);
         // Run grace period check every second
-        setInterval(applyDeliveredGracePeriod, 10000);
+        setInterval(applyDeliveredGracePeriod, $Delivery_Grace_Period_MS);
     </script>

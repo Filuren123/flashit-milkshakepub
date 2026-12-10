@@ -27,7 +27,8 @@ if (isset($_POST['update_order'])) {
             $main_status,
             $main_comment,
             $_POST['oi_status'] ?? [],
-            $_POST['oi_comment'] ?? []
+            $_POST['oi_comment'] ?? [],
+            isset($_POST['is_staff_order']) ? 'staff' : 'customer'
         );
 
         broadcast([
@@ -127,7 +128,7 @@ if ($ajaxModalOnly) {
                 <input type="hidden" name="order_id" value="<?= $modal_order['order_id'] ?>">
 
                 <div class="modal-body">
-                    <div class="row-split" style="margin-bottom: 1rem;">
+                    <div class="row-split">
                         <div class="form-group">
                             <label>Beställningsstatus</label>
                             <select name="main_status">
@@ -142,6 +143,12 @@ if ($ajaxModalOnly) {
                             <label>Huvudkommentar</label>
                             <input type="text" name="main_comment" value="<?= htmlspecialchars($modal_order['order_comment'] ?? '') ?>">
                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label style="display:flex; gap:0.5rem; align-items:center; cursor:pointer; font-weight:500;">
+                            <input type="checkbox" name="is_staff_order" value="1" style="width:auto; margin:0;" <?= ($modal_order['order_origin'] ?? 'customer') === 'staff' ? 'checked' : '' ?>>
+                            Personalbeställning
+                        </label>
                     </div>
 
                     <h3 style="border-bottom:1px solid var(--border); padding-bottom:0.5rem; margin-bottom:1rem;">Artiklar</h3>
@@ -289,7 +296,14 @@ if ($ajaxModalOnly) {
         }
 
         .form-group { margin-bottom: 1rem; }
-        label { display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.5rem; }
+        
+        label { 
+            display: block; 
+            font-size: 0.875rem; 
+            font-weight: 500; 
+            margin-bottom: 0.5rem; 
+        }
+
         input[type="text"], textarea, select {
             width: 100%;
             padding: 0.5rem;
@@ -497,6 +511,7 @@ if ($ajaxModalOnly) {
             text-decoration: none;
             color: inherit;
             display: block;
+            min-width: 0;
         }
         .order-card:hover {
             transform: translateY(-2px);
@@ -565,11 +580,13 @@ if ($ajaxModalOnly) {
             display: flex;
             flex-direction: column;
             gap: 0.25rem;
+            min-width: 0;
         }
 
         .order-card.list-item .customer-name {
-            flex: 1;
+            flex: 1 1 220px;
             font-weight: 600;
+            min-width: 0;
         }
 
         .order-card.list-item .order-time {
@@ -580,9 +597,10 @@ if ($ajaxModalOnly) {
         }
 
         .order-card.list-item .order-summary {
-            flex: 2;
+            flex: 2 1 260px;
             font-size: 0.9rem;
             color: var(--text-sub);
+            min-width: 0;
         }
 
         .order-card.list-item hr {
@@ -593,12 +611,43 @@ if ($ajaxModalOnly) {
             border-color: var(--border);
         }
 
-        .card-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem; }
-        .order-number { font-size: 0.75rem; color: var(--text-sub); font-family: monospace; }
-        .order-time { font-size: 0.75rem; color: var(--text-sub); }
-        .customer-name { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.25rem; }
-        .order-summary { font-size: 0.9rem; color: var(--text-sub); line-height: 1.4; }
-        
+        .card-header { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            gap: 0.5rem; 
+            margin-bottom: 0.5rem; 
+            min-width: 0; 
+        }
+
+        .order-number { 
+            font-size: 0.75rem; 
+            color: var(--text-sub); 
+            font-family: monospace; 
+            min-width: 0; 
+            overflow-wrap: anywhere; 
+            word-break: break-word; 
+        }
+        .order-time { 
+            font-size: 0.75rem; 
+            color: var(--text-sub); 
+        }
+        .customer-name { 
+            font-weight: 700; 
+            font-size: 1.1rem; 
+            margin-bottom: 0.25rem; 
+            overflow-wrap: anywhere; 
+            word-break: break-word; 
+            hyphens: auto; 
+        }
+        .order-summary { 
+            font-size: 0.9rem; 
+            color: var(--text-sub); 
+            line-height: 1.4; 
+            overflow-wrap: anywhere; 
+            word-break: break-word; 
+        }
+
         .status-badge {
             display: inline-block;
             padding: 0.25rem 0.5rem;
@@ -606,6 +655,7 @@ if ($ajaxModalOnly) {
             font-size: 0.7rem;
             font-weight: 700;
             text-transform: uppercase;
+            flex-shrink: 0;
         }
         .origin-badge {
             display: inline-block;
@@ -616,7 +666,7 @@ if ($ajaxModalOnly) {
             text-transform: uppercase;
             background: #e0f2fe;
             color: #075985;
-            margin-top: 0.15rem;
+            flex-shrink: 0;
         }
         .badge-pending { background: #fff7ed; color: #c2410c; }
         .badge-in-progress { background: #fef3c7; color: #92400e; }
@@ -751,7 +801,8 @@ if ($ajaxModalOnly) {
                 ?>
                     <a href="?view_order=<?= $order['order_id'] ?>" class="order-card <?= $statusClass ?>">
                         <div class="card-header">
-                            <span class="order-number">Beställning: #<?= htmlspecialchars($order['order_number'] ?? $order['order_id']) ?><?php if ($isStaffOrder): ?><span class="origin-badge">Personal</span><?php endif; ?></span>
+                            <span class="order-number">Beställning: #<?= htmlspecialchars($order['order_number'] ?? $order['order_id']) ?></span>
+                            <?php if ($isStaffOrder): ?><span class="origin-badge">Personal</span><?php endif; ?>
                             <span class="status-badge <?= $badgeClass ?>"><?= $order['status'] ?></span>
                         </div>
                         <div class="customer-name"><?= htmlspecialchars($order['customer_name']) ?></div>
@@ -774,7 +825,8 @@ if ($ajaxModalOnly) {
             ?>
                 <a href="?view_order=<?= $order['order_id'] ?>" class="order-card <?= $statusClass ?>">
                     <div class="card-header">
-                        <span class="order-number">Beställning: #<?= htmlspecialchars($order['order_number'] ?? $order['order_id']) ?><?php if ($isStaffOrder): ?><span class="origin-badge">Personal</span><?php endif; ?></span>
+                        <span class="order-number">Beställning: #<?= htmlspecialchars($order['order_number'] ?? $order['order_id']) ?></span>
+                        <?php if ($isStaffOrder): ?><span class="origin-badge">Personal</span><?php endif; ?>
                         <span class="status-badge <?= $badgeClass ?>"><?= $order['status'] ?></span>
                     </div>
                     <div class="customer-name"><?= htmlspecialchars($order['customer_name']) ?></div>
